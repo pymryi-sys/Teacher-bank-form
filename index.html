@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>ระบบแจ้งบัญชีรับโอนส่วนแบ่งเอกสารฯ ปี 2569</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Sans+Thai+Looped:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --navy:#1c3455;
+    --navy-dark:#122238;
+    --navy-tint:#eef2f8;
+    --accent:#2f5fa3;
+    --ink:#1a1d24;
+    --ink-soft:#6b7280;
+    --line:#e4e7ec;
+    --bg:#f4f5f7;
+    --ok:#1f7a4d;
+    --ok-tint:#e7f6ee;
+    --danger:#b3261e;
+    --danger-tint:#fbeceb;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Noto Sans Thai',sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:32px 16px 60px;
+    line-height:1.6;
+  }
+  .shell{width:100%;max-width:480px;}
+  .brandbar{
+    display:flex;align-items:center;gap:10px;
+    margin-bottom:18px;padding:0 4px;
+  }
+  .brandbar .dot{width:9px;height:9px;border-radius:50%;background:var(--navy);flex:none;}
+  .brandbar span{font-size:13px;font-weight:600;color:var(--navy);letter-spacing:.2px;}
+
+  .steps{display:flex;gap:6px;margin-bottom:16px;padding:0 4px;}
+  .steps .seg{flex:1;height:4px;border-radius:99px;background:var(--line);transition:background .25s;}
+  .steps .seg.done,.steps .seg.active{background:var(--navy);}
+
+  .card{
+    background:#fff;border-radius:var(--radius);
+    box-shadow:0 1px 2px rgba(16,24,40,.04), 0 8px 28px rgba(16,24,40,.08);
+    padding:28px 26px 26px;
+  }
+  .step-label{
+    font-size:12px;font-weight:700;color:var(--accent);
+    letter-spacing:.4px;text-transform:none;margin-bottom:6px;
+  }
+  h1{font-size:19px;font-weight:700;margin:0 0 4px;color:var(--ink);}
+  .sub{font-size:13.5px;color:var(--ink-soft);margin:0 0 22px;}
+
+  /* search-select */
+  .search-wrap{position:relative;}
+  .search-input{
+    width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;
+    font-family:inherit;font-size:15px;color:var(--ink);background:#fff;
+    transition:border-color .15s;
+  }
+  .search-input:focus{outline:none;border-color:var(--navy);}
+  .option-list{
+    position:relative;margin-top:8px;max-height:260px;overflow-y:auto;
+    border:1.5px solid var(--line);border-radius:10px;background:#fff;
+  }
+  .option-list.hidden{display:none;}
+  .option-item{
+    padding:12px 14px;font-size:14.5px;cursor:pointer;border-bottom:1px solid var(--line);
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
+  }
+  .option-item:last-child{border-bottom:none;}
+  .option-item:hover,.option-item:focus{background:var(--navy-tint);}
+  .option-item.selected{background:var(--navy);color:#fff;}
+  .option-empty{padding:16px 14px;font-size:13.5px;color:var(--ink-soft);text-align:center;}
+
+  /* amount display */
+  .amount-box{
+    background:var(--navy-tint);border-radius:12px;padding:22px 20px;text-align:center;margin:6px 0 4px;
+  }
+  .amount-box .who{font-size:14.5px;color:var(--ink-soft);margin-bottom:6px;}
+  .amount-box .who b{color:var(--ink);font-weight:600;}
+  .amount-box .amt{font-size:34px;font-weight:700;color:var(--navy);letter-spacing:.2px;}
+  .amount-box .amt small{font-size:16px;font-weight:600;margin-left:4px;color:var(--navy);}
+
+  .confirm-strip{
+    display:flex;justify-content:space-between;align-items:center;
+    background:var(--navy-tint);border-radius:10px;padding:12px 14px;margin-bottom:20px;font-size:14px;
+  }
+  .confirm-strip .name{font-weight:600;color:var(--ink);}
+  .confirm-strip .amt{font-weight:700;color:var(--navy);}
+
+  .method-toggle{display:flex;gap:8px;margin-bottom:18px;}
+  .method-btn{
+    flex:1;padding:12px 10px;border-radius:10px;border:1.5px solid var(--line);
+    background:#fff;color:var(--ink-soft);font-family:inherit;font-size:14px;font-weight:600;
+    cursor:pointer;transition:all .15s;
+  }
+  .method-btn.active{background:var(--navy);border-color:var(--navy);color:#fff;}
+  .radio-row{display:flex;gap:16px;margin-top:2px;}
+  .radio-opt{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);cursor:pointer;}
+  .radio-opt input{width:16px;height:16px;accent-color:var(--navy);cursor:pointer;}
+
+  label{display:block;font-size:13.5px;font-weight:600;color:var(--ink);margin:16px 0 6px;}
+  label:first-of-type{margin-top:0;}
+  select,input[type=text]{
+    width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;
+    font-family:inherit;font-size:15px;color:var(--ink);background:#fff;
+  }
+  select:focus,input[type=text]:focus{outline:none;border-color:var(--navy);}
+  .hint{font-size:12px;color:var(--ink-soft);margin-top:5px;}
+  .field-error{font-size:12.5px;color:var(--danger);margin-top:5px;display:none;}
+  .field-error.show{display:block;}
+
+  .btn-row{display:flex;gap:10px;margin-top:24px;}
+  button{
+    font-family:inherit;font-size:15px;font-weight:600;border-radius:10px;border:none;
+    padding:14px 18px;cursor:pointer;transition:opacity .15s, transform .05s;
+  }
+  button:active{transform:scale(.98);}
+  .btn-primary{background:var(--navy);color:#fff;flex:1;}
+  .btn-primary:disabled{background:#c7cedb;cursor:not-allowed;}
+  .btn-primary:hover:not(:disabled){background:var(--navy-dark);}
+  .btn-secondary{background:#fff;color:var(--ink);border:1.5px solid var(--line);}
+  .btn-secondary:hover{background:#fafafa;}
+
+  .state-box{text-align:center;padding:36px 10px 10px;}
+  .state-box .icon{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;}
+  .state-box.loading .icon{background:var(--navy-tint);}
+  .state-box.error .icon{background:var(--danger-tint);}
+  .spinner{width:22px;height:22px;border:3px solid var(--navy);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .state-box p{font-size:14px;color:var(--ink-soft);margin:0;}
+  .state-box .err-title{font-weight:700;color:var(--danger);margin-bottom:6px;font-size:15px;}
+
+  .success-icon{width:64px;height:64px;border-radius:50%;background:var(--ok);display:flex;align-items:center;justify-content:center;margin:8px auto 18px;}
+  .summary-row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;gap:12px;}
+  .summary-row:last-child{border-bottom:none;}
+  .summary-row .k{color:var(--ink-soft);flex:none;}
+  .summary-row .v{font-weight:600;text-align:right;}
+
+  .footnote{text-align:center;font-size:12px;color:var(--ink-soft);margin-top:16px;}
+
+  .gear-btn{
+    position:fixed;top:16px;right:16px;z-index:50;
+    width:40px;height:40px;border-radius:50%;
+    background:#fff;border:1.5px solid var(--line);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--ink-soft);cursor:pointer;
+    box-shadow:0 1px 2px rgba(16,24,40,.06);
+  }
+  .gear-btn:hover{color:var(--navy);border-color:var(--navy);}
+
+  .admin-overlay{
+    position:fixed;inset:0;background:rgba(15,23,42,.5);
+    display:none;align-items:center;justify-content:center;
+    z-index:100;padding:16px;
+  }
+  .admin-modal{
+    background:#fff;border-radius:16px;max-width:560px;width:100%;
+    max-height:85vh;overflow-y:auto;padding:26px;position:relative;
+  }
+  .admin-close{
+    position:absolute;top:14px;right:14px;background:none;border:none;
+    font-size:20px;line-height:1;color:var(--ink-soft);cursor:pointer;padding:4px 8px;
+  }
+  .admin-close:hover{color:var(--ink);}
+  .admin-table-wrap{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:14px;}
+  .admin-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .admin-table th,.admin-table td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;white-space:nowrap;}
+  .admin-table th{background:var(--navy-tint);font-weight:600;position:sticky;top:0;}
+
+  @media (max-width:400px){
+    .card{padding:22px 18px 20px;}
+    .amount-box .amt{font-size:29px;}
+  }
+</style>
+</head>
+<body>
+
+<button id="gearBtn" class="gear-btn" title="สำหรับผู้ดูแลระบบ" aria-label="ผู้ดูแลระบบ">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M19.14 12.94a7.07 7.07 0 000-1.88l2.03-1.58a.5.5 0 00.12-.64l-1.92-3.32a.5.5 0 00-.6-.22l-2.39.96a7.03 7.03 0 00-1.62-.94l-.36-2.54a.5.5 0 00-.5-.42h-3.84a.5.5 0 00-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 00-.6.22L2.71 8.84a.5.5 0 00.12.64l2.03 1.58a7.07 7.07 0 000 1.88l-2.03 1.58a.5.5 0 00-.12.64l1.92 3.32c.14.24.42.32.6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54a.5.5 0 00.5.42h3.84a.5.5 0 00.5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.24.1.46 0 .6-.22l1.92-3.32a.5.5 0 00-.12-.64l-2.03-1.58zM12 15.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z"/>
+  </svg>
+</button>
+
+<div id="adminOverlay" class="admin-overlay">
+  <div class="admin-modal">
+    <button id="adminCloseBtn" class="admin-close" aria-label="ปิด">✕</button>
+    <div id="adminContent"></div>
+  </div>
+</div>
+
+<div class="shell">
+  <div class="brandbar"><span id="brandTitle">ระบบแจ้งบัญชีรับโอนส่วนแบ่งเอกสารฯ ปี 2569</span></div>
+  <div class="steps">
+    <div class="seg" data-seg="1"></div>
+    <div class="seg" data-seg="2"></div>
+    <div class="seg" data-seg="3"></div>
+  </div>
+
+  <div class="card" id="card">
+    <!-- content injected by JS -->
+  </div>
+
+  <div class="footnote" id="footnote"></div>
+</div>
+
+<script>
+/* =========================================================
+   CONFIG — paste your Google Apps Script Web App URL below.
+   See setup notes shared alongside this file.
+   ========================================================= */
+const CONFIG = {
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbxFqG0__eHJ9foaqYdINL7fxseu5ZG18w2uRgzdnVRGlC5SsOILk1aocupCPpa2yiO_yQ/exec",
+  ADMIN_PASSWORD: "satit@book69"
+};
+
+// Roster: name + amount each teacher will receive.
+// To update next time, just edit this list directly.
+const TEACHERS = [
+  { name: "อ.เกรียง, อ.กานต์ธิดา", amount: 7877.10 },
+  { name: "อ.กานต์ธิดา", amount: 7527.60 },
+  { name: "อ.ปานทิพย์", amount: 9392.40 },
+  { name: "อ.ศศิ", amount: 4263.60 },
+  { name: "อ.ชญานิศวร์", amount: 6286.80 },
+  { name: "อ.ธิดารัตน์", amount: 5294.25 },
+  { name: "อ.ณฐมน", amount: 8708.40 },
+  { name: "อ.ศุภกร", amount: 13611.75 },
+  { name: "อ.ลัดดา", amount: 5423.55 },
+  { name: "อ.พงศธร", amount: 7560.00 },
+  { name: "อ.อนุรักษ์,อ.ศุภกร", amount: 2166.60 },
+  { name: "อ.อนุรักษ์", amount: 9144.30 },
+  { name: "อ.ภัทรพงษ์", amount: 2230.80 },
+  { name: "อ.สังเวียน จรเกษ", amount: 2980.80 },
+  { name: "อ.ผาณิต", amount: 8257.65 },
+  { name: "อ.ภนิดา", amount: 5891.25 },
+  { name: "กลุ่มสาระฯ คณิต", amount: 5357.10 },
+  { name: "อ.ทักษยา", amount: 6002.40 },
+  { name: "อ.นนทิช,อ.นิตยา", amount: 1511.25 },
+  { name: "อ.นิตยา โชติการณ์", amount: 9620.85 },
+  { name: "อ.มงคล", amount: 4032.00 },
+  { name: "อ.วิภารัตน์", amount: 5392.20 },
+  { name: "อ.ศิริรัตน์ อินอิ่ม", amount: 947.70 },
+  { name: "อ.เสาวลักษณ์", amount: 1613.85 },
+  { name: "อ.อักขราวุธ", amount: 5337.75 },
+  { name: "อ.กมลวรรณพร", amount: 4104.00 },
+  { name: "อ.ชนากานต์", amount: 1451.25 },
+  { name: "อ.ดร.จิราภรณ์", amount: 7582.80 },
+  { name: "อ.ปนัดดา", amount: 1980.00 },
+  { name: "อ.ปริยพล", amount: 7134.00 },
+  { name: "อ.พลากร", amount: 2855.85 },
+  { name: "อ.พิชา", amount: 8151.00 },
+  { name: "อ.ภัทรภณ", amount: 1552.50 },
+  { name: "อ.สมโชค", amount: 7389.90 },
+  { name: "อ.อธิปไตย", amount: 3050.40 },
+  { name: "อ.ภัชนี", amount: 9495.45 },
+  { name: "อ.ดร.จิตติวิทย์", amount: 1476.00 },
+  { name: "อ.ดร.พัชรินทร์", amount: 3898.95 }
+];
+
+const BANKS = [
+  "ธนาคารกรุงเทพ (BBL)",
+  "ธนาคารกสิกรไทย (KBANK)",
+  "ธนาคารไทยพาณิชย์ (SCB)",
+  "ธนาคารกรุงไทย (KTB)",
+  "ธนาคารกรุงศรีอยุธยา (BAY)",
+  "ธนาคารทหารไทยธนชาต (TTB)",
+  "ธนาคารออมสิน (GSB)",
+  "ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร (ธ.ก.ส.)",
+  "ธนาคารเกียรตินาคินภัทร (KKP)",
+  "ธนาคารซีไอเอ็มบีไทย (CIMB)",
+  "ธนาคารยูโอบี (UOB)",
+  "ธนาคารแลนด์ แอนด์ เฮ้าส์ (LH Bank)",
+  "ธนาคารอาคารสงเคราะห์ (GHB)",
+  "อื่นๆ (ระบุ)"
+];
+
+let state = {
+  step: "loading", // loading | 1 | 2 | 3 | done
+  roster: [],
+  backendConfigured: false, // whether CONFIG.SCRIPT_URL is set, for saving submissions
+  selectedName: null,
+  selectedAmount: null,
+  transferMethod: "bank", // bank | promptpay
+  bank: "",
+  bankOther: "",
+  accountNumber: "",
+  accountName: "",
+  promptpayType: "phone", // phone | id
+  promptpayNumber: ""
+};
+
+const card = document.getElementById("card");
+const footnote = document.getElementById("footnote");
+
+function setSteps(n){
+  document.querySelectorAll(".seg").forEach(seg=>{
+    const i = Number(seg.dataset.seg);
+    seg.classList.remove("done","active");
+    if(i < n) seg.classList.add("done");
+    if(i === n) seg.classList.add("active");
+  });
+}
+
+function money(n){
+  return Number(n).toLocaleString("th-TH");
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+/* ---------- data load ---------- */
+function loadRoster(){
+  state.roster = TEACHERS;
+  state.backendConfigured = !!(CONFIG.SCRIPT_URL && CONFIG.SCRIPT_URL.indexOf("PASTE_YOUR") !== 0);
+  state.step = 1;
+  render();
+}
+
+/* ---------- render ---------- */
+function render(){
+  if(state.step === "loading"){
+    setSteps(0);
+    footnote.textContent = "";
+    card.innerHTML = `
+      <div class="state-box loading">
+        <div class="icon"><div class="spinner"></div></div>
+        <p>กำลังโหลดรายชื่อครู...</p>
+      </div>`;
+    return;
+  }
+
+  if(state.step === 1) return renderStep1();
+  if(state.step === 2) return renderStep2();
+  if(state.step === 3) return renderStep3();
+  if(state.step === "submitting") return renderSubmitting();
+  if(state.step === "done") return renderDone();
+  if(state.step === "finished") return renderFinished();
+  if(state.step === "submit-error") return renderSubmitError();
+}
+
+/* ---------- step 1: select name ---------- */
+function renderStep1(){
+  setSteps(1);
+  footnote.textContent = state.backendConfigured
+    ? ""
+    : "โหมดทดสอบ — ยังไม่ได้เชื่อมต่อระบบบันทึกข้อมูล (ดูวิธีตั้งค่าที่แนบมา)";
+
+  card.innerHTML = `
+    <div class="step-label">ขั้นตอนที่ 1 จาก 3</div>
+    <h1>เลือกชื่อของท่าน</h1>
+    <p class="sub">พิมพ์เพื่อค้นหาชื่อและเลือกจากรายการ</p>
+    <div class="search-wrap">
+      <input id="searchInput" class="search-input" type="text" autocomplete="off"
+        placeholder="พิมพ์ชื่อ-สกุล..." value="${state.selectedName ? escapeHtml(state.selectedName) : ""}">
+      <div id="optionList" class="option-list hidden"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" id="nextBtn" ${state.selectedName ? "" : "disabled"}>ถัดไป</button>
+    </div>
+  `;
+
+  const input = document.getElementById("searchInput");
+  const list = document.getElementById("optionList");
+  const nextBtn = document.getElementById("nextBtn");
+
+  function showList(filter){
+    const f = (filter || "").trim().toLowerCase();
+    const matches = state.roster.filter(t => t.name.toLowerCase().includes(f));
+    if(matches.length === 0){
+      list.innerHTML = `<div class="option-empty">ไม่พบชื่อที่ค้นหา</div>`;
+    }else{
+      list.innerHTML = matches.map(t => `
+        <div class="option-item" data-name="${escapeHtml(t.name)}" data-amount="${t.amount}">
+          <span>${escapeHtml(t.name)}</span>
+        </div>`).join("");
+    }
+    list.classList.remove("hidden");
+  }
+
+  input.addEventListener("focus", () => showList(input.value));
+  input.addEventListener("input", () => {
+    state.selectedName = null;
+    nextBtn.disabled = true;
+    showList(input.value);
+  });
+  document.addEventListener("click", (e) => {
+    if(!list.contains(e.target) && e.target !== input){
+      list.classList.add("hidden");
+    }
+  });
+
+  list.addEventListener("click", (e) => {
+    const item = e.target.closest(".option-item[data-name]");
+    if(!item) return;
+    state.selectedName = item.dataset.name;
+    state.selectedAmount = Number(item.dataset.amount);
+    input.value = item.dataset.name;
+    list.classList.add("hidden");
+    nextBtn.disabled = false;
+  });
+
+  nextBtn.addEventListener("click", () => {
+    if(!state.selectedName) return;
+    state.step = 2;
+    render();
+  });
+}
+
+/* ---------- step 2: confirm amount ---------- */
+function renderStep2(){
+  setSteps(2);
+  footnote.textContent = "";
+  card.innerHTML = `
+    <div class="step-label">ขั้นตอนที่ 2 จาก 3</div>
+    <h1>ยืนยันจำนวนเงิน</h1>
+    <p class="sub">ตรวจสอบชื่อและจำนวนเงินที่จะได้รับก่อนดำเนินการต่อ</p>
+    <div class="amount-box">
+      <div class="who"><b>${escapeHtml(state.selectedName)}</b></div>
+      <div class="amt">${money(state.selectedAmount)}<small>บาท</small></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" id="backBtn">ย้อนกลับ</button>
+      <button class="btn-primary" id="addAccountBtn">เพิ่มบัญชีรับโอนเงิน</button>
+    </div>
+  `;
+  document.getElementById("backBtn").addEventListener("click", () => { state.step = 1; render(); });
+  document.getElementById("addAccountBtn").addEventListener("click", () => { state.step = 3; render(); });
+}
+
+/* ---------- step 3: bank details or PromptPay ---------- */
+function renderStep3(){
+  setSteps(3);
+  footnote.textContent = "";
+  const bankOptions = BANKS.map(b =>
+    `<option value="${escapeHtml(b)}" ${state.bank===b?"selected":""}>${escapeHtml(b)}</option>`
+  ).join("");
+
+  const isBank = state.transferMethod === "bank";
+
+  const bankFieldsHtml = `
+    <div id="bankFields" style="display:${isBank?"block":"none"}">
+      <label for="bankSelect">ธนาคาร</label>
+      <select id="bankSelect">
+        <option value="" disabled ${state.bank?"":"selected"}>เลือกธนาคาร</option>
+        ${bankOptions}
+      </select>
+      <input id="bankOtherInput" type="text" placeholder="ระบุชื่อธนาคาร"
+        style="margin-top:8px;display:${state.bank==='อื่นๆ (ระบุ)'?'block':'none'}" value="${escapeHtml(state.bankOther||"")}">
+      <div class="field-error" id="err-bank">กรุณาเลือกธนาคาร</div>
+
+      <label for="acctNumInput">เลขที่บัญชี</label>
+      <input id="acctNumInput" type="text" inputmode="numeric" placeholder="เช่น 123-4-56789-0" value="${escapeHtml(state.accountNumber||"")}">
+      <div class="field-error" id="err-num">กรุณากรอกเลขที่บัญชีให้ถูกต้อง</div>
+    </div>`;
+
+  const promptpayFieldsHtml = `
+    <div id="ppFields" style="display:${isBank?"none":"block"}">
+      <label>ประเภทพร้อมเพย์</label>
+      <div class="radio-row">
+        <label class="radio-opt"><input type="radio" name="ppType" value="phone" ${state.promptpayType==="phone"?"checked":""}> เบอร์โทรศัพท์</label>
+        <label class="radio-opt"><input type="radio" name="ppType" value="id" ${state.promptpayType==="id"?"checked":""}> เลขบัตรประชาชน</label>
+      </div>
+
+      <label for="ppNumInput" style="margin-top:16px;">เลขพร้อมเพย์</label>
+      <input id="ppNumInput" type="text" inputmode="numeric"
+        placeholder="${state.promptpayType==='id' ? 'เลขบัตรประชาชน 13 หลัก' : 'เช่น 08x-xxx-xxxx'}"
+        value="${escapeHtml(state.promptpayNumber||"")}">
+      <div class="field-error" id="err-pp">กรุณากรอกเลขพร้อมเพย์ให้ถูกต้อง</div>
+    </div>`;
+
+  card.innerHTML = `
+    <div class="step-label">ขั้นตอนที่ 3 จาก 3</div>
+    <h1>ข้อมูลบัญชีรับโอนเงิน</h1>
+    <p class="sub">เลือกวิธีรับโอนเงิน แล้วกรอกข้อมูลให้ครบถ้วน</p>
+
+    <div class="confirm-strip">
+      <span class="name">${escapeHtml(state.selectedName)}</span>
+      <span class="amt">${money(state.selectedAmount)} บาท</span>
+    </div>
+
+    <div class="method-toggle">
+      <button type="button" class="method-btn ${isBank?"active":""}" id="methodBankBtn">โอนผ่านธนาคาร</button>
+      <button type="button" class="method-btn ${!isBank?"active":""}" id="methodPpBtn">พร้อมเพย์</button>
+    </div>
+
+    ${bankFieldsHtml}
+    ${promptpayFieldsHtml}
+
+    <label for="acctNameInput">ชื่อบัญชี</label>
+    <input id="acctNameInput" type="text" placeholder="ชื่อ-สกุลตามหน้าบัญชี" value="${escapeHtml(state.accountName||"")}">
+    <div class="hint" id="nameHint">${isBank ? "กรอกชื่อให้ตรงกับชื่อเจ้าของบัญชี รวมคำนำหน้า (นาย/นาง/นางสาว)" : "กรอกชื่อที่ลงทะเบียนไว้กับพร้อมเพย์"}</div>
+    <div class="field-error" id="err-name">กรุณากรอกชื่อบัญชี</div>
+
+    <div class="btn-row">
+      <button class="btn-secondary" id="backBtn">ย้อนกลับ</button>
+      <button class="btn-primary" id="submitBtn">ยืนยันการส่งข้อมูล</button>
+    </div>
+  `;
+
+  const bankFields = document.getElementById("bankFields");
+  const ppFields = document.getElementById("ppFields");
+  const nameHint = document.getElementById("nameHint");
+  const methodBankBtn = document.getElementById("methodBankBtn");
+  const methodPpBtn = document.getElementById("methodPpBtn");
+
+  function setMethod(method){
+    state.transferMethod = method;
+    const bank = method === "bank";
+    bankFields.style.display = bank ? "block" : "none";
+    ppFields.style.display = bank ? "none" : "block";
+    methodBankBtn.classList.toggle("active", bank);
+    methodPpBtn.classList.toggle("active", !bank);
+    nameHint.textContent = bank
+      ? "กรอกชื่อให้ตรงกับชื่อเจ้าของบัญชี รวมคำนำหน้า (นาย/นาง/นางสาว)"
+      : "กรอกชื่อที่ลงทะเบียนไว้กับพร้อมเพย์";
+  }
+  methodBankBtn.addEventListener("click", () => setMethod("bank"));
+  methodPpBtn.addEventListener("click", () => setMethod("promptpay"));
+
+  const bankSelect = document.getElementById("bankSelect");
+  const bankOtherInput = document.getElementById("bankOtherInput");
+  bankSelect.addEventListener("change", () => {
+    state.bank = bankSelect.value;
+    bankOtherInput.style.display = state.bank === "อื่นๆ (ระบุ)" ? "block" : "none";
+  });
+
+  document.querySelectorAll('input[name="ppType"]').forEach(r => {
+    r.addEventListener("change", () => {
+      state.promptpayType = r.value;
+      document.getElementById("ppNumInput").placeholder =
+        state.promptpayType === "id" ? "เลขบัตรประชาชน 13 หลัก" : "เช่น 08x-xxx-xxxx";
+    });
+  });
+
+  function captureFields(){
+    state.bank = bankSelect.value;
+    state.bankOther = bankOtherInput.value.trim();
+    state.accountNumber = document.getElementById("acctNumInput").value.trim();
+    state.promptpayNumber = document.getElementById("ppNumInput").value.trim();
+    state.accountName = document.getElementById("acctNameInput").value.trim();
+  }
+
+  document.getElementById("backBtn").addEventListener("click", () => {
+    captureFields();
+    state.step = 2;
+    render();
+  });
+
+  document.getElementById("submitBtn").addEventListener("click", () => {
+    captureFields();
+    let ok = true;
+
+    if(state.transferMethod === "bank"){
+      const digitCount = (state.accountNumber.match(/\d/g) || []).length;
+      document.getElementById("err-bank").classList.toggle("show", !state.bank);
+      if(!state.bank) ok = false;
+      if(state.bank === "อื่นๆ (ระบุ)" && !state.bankOther){
+        document.getElementById("err-bank").classList.add("show");
+        document.getElementById("err-bank").textContent = "กรุณาระบุชื่อธนาคาร";
+        ok = false;
+      }
+      document.getElementById("err-num").classList.toggle("show", digitCount < 8);
+      if(digitCount < 8) ok = false;
+    }else{
+      const ppDigits = (state.promptpayNumber.match(/\d/g) || []).length;
+      const expected = state.promptpayType === "id" ? 13 : 10;
+      const errPp = document.getElementById("err-pp");
+      const valid = ppDigits === expected;
+      errPp.textContent = state.promptpayType === "id"
+        ? "กรุณากรอกเลขบัตรประชาชนให้ครบ 13 หลัก"
+        : "กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลัก";
+      errPp.classList.toggle("show", !valid);
+      if(!valid) ok = false;
+    }
+
+    document.getElementById("err-name").classList.toggle("show", !state.accountName);
+    if(!state.accountName) ok = false;
+
+    if(!ok) return;
+    submitEntry();
+  });
+}
+
+/* ---------- submit ---------- */
+/* Posts to the Apps Script backend. Tries a normal request first so we can
+   read back real server errors (e.g. wrong sheet name). Some browsers
+   (notably Safari, as "Load failed") block reading the response due to how
+   Apps Script redirects internally — even though the data is often still
+   written server-side. If that happens, we retry with mode:"no-cors",
+   which can't confirm success but does get the write through. */
+async function postToScript(payload){
+  try{
+    const res = await fetch(CONFIG.SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const bodyText = await res.text();
+    let parsed = null;
+    try{ parsed = JSON.parse(bodyText); }catch(parseErr){ /* not JSON */ }
+
+    if(!res.ok) throw new Error("HTTP " + res.status + " — " + bodyText.slice(0,300));
+    if(parsed && parsed.error) throw new Error("เซิร์ฟเวอร์แจ้งข้อผิดพลาด: " + parsed.error);
+    if(!parsed) throw new Error("ได้รับข้อมูลที่ไม่ใช่ JSON กลับมา: " + bodyText.slice(0,300));
+    return { verified: true };
+  }catch(corsErr){
+    try{
+      await fetch(CONFIG.SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return { verified: false, firstError: corsErr.message };
+    }catch(noCorsErr){
+      throw new Error((corsErr.message || String(corsErr)) + " | สำรองด้วย no-cors ก็ไม่สำเร็จ: " + (noCorsErr.message || String(noCorsErr)));
+    }
+  }
+}
+
+async function submitEntry(){
+  state.step = "submitting";
+  render();
+
+  const isBank = state.transferMethod === "bank";
+  const payload = {
+    name: state.selectedName,
+    amount: state.selectedAmount,
+    transferMethod: state.transferMethod,
+    bank: isBank
+      ? (state.bank === "อื่นๆ (ระบุ)" ? state.bankOther : state.bank)
+      : (state.promptpayType === "id" ? "พร้อมเพย์ (เลขบัตรประชาชน)" : "พร้อมเพย์ (เบอร์โทรศัพท์)"),
+    accountNumber: isBank ? state.accountNumber : state.promptpayNumber,
+    accountName: state.accountName,
+    submittedAt: new Date().toISOString()
+  };
+
+  if(!state.backendConfigured){
+    // demo mode — no backend configured, just show success locally
+    setTimeout(() => { state.step = "done"; render(); }, 500);
+    return;
+  }
+
+  try{
+    const result = await postToScript(payload);
+    state.step = "done";
+    state.submitUnverified = !result.verified;
+  }catch(err){
+    state.step = "submit-error";
+    state.submitErrorDetail = (err && err.message) ? err.message : String(err);
+  }
+  render();
+}
+
+function renderSubmitting(){
+  setSteps(3);
+  footnote.textContent = "";
+  card.innerHTML = `
+    <div class="state-box loading">
+      <div class="icon"><div class="spinner"></div></div>
+      <p>กำลังบันทึกข้อมูล...</p>
+    </div>`;
+}
+
+function renderSubmitError(){
+  setSteps(3);
+  footnote.textContent = "";
+  card.innerHTML = `
+    <div class="state-box error">
+      <div class="icon">⚠️</div>
+      <div class="err-title">ส่งข้อมูลไม่สำเร็จ</div>
+      <p>กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง</p>
+    </div>
+    <details style="margin:14px 0;font-size:12.5px;color:var(--ink-soft);">
+      <summary style="cursor:pointer;color:var(--accent);">รายละเอียดทางเทคนิค (สำหรับผู้ดูแลระบบ)</summary>
+      <div style="margin-top:8px;padding:10px 12px;background:var(--navy-tint);border-radius:8px;word-break:break-word;white-space:pre-wrap;">${escapeHtml(state.submitErrorDetail || "ไม่ทราบสาเหตุ")}</div>
+    </details>
+    <div class="btn-row">
+      <button class="btn-secondary" id="backBtn">ย้อนกลับ</button>
+      <button class="btn-primary" id="retryBtn">ลองส่งอีกครั้ง</button>
+    </div>`;
+  document.getElementById("backBtn").addEventListener("click", () => { state.step = 3; render(); });
+  document.getElementById("retryBtn").addEventListener("click", () => { submitEntry(); });
+}
+
+function renderDone(){
+  setSteps(3);
+  footnote.textContent = "";
+  card.innerHTML = `
+    <div id="captureArea">
+      <div style="text-align:center;">
+        <div class="success-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <path d="M5 13l4 4L19 7" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1 style="margin-bottom:20px;">บันทึกข้อมูลเรียบร้อยแล้ว</h1>
+      </div>
+      ${state.submitUnverified ? `<div class="hint" style="text-align:center;margin-bottom:14px;">ส่งข้อมูลแล้ว แต่ระบบไม่สามารถยืนยันผลลัพธ์ทันที — กรุณาตรวจสอบใน Google Sheet ภายหลังว่าข้อมูลนี้เข้าไปแล้ว</div>` : ""}
+      <div class="summary-row"><span class="k">ชื่อ</span><span class="v">${escapeHtml(state.selectedName)}</span></div>
+      <div class="summary-row"><span class="k">จำนวนเงิน</span><span class="v">${money(state.selectedAmount)} บาท</span></div>
+      <div class="summary-row"><span class="k">วิธีรับโอน</span><span class="v">${escapeHtml(state.transferMethod === "bank" ? (state.bank === "อื่นๆ (ระบุ)" ? state.bankOther : state.bank) : (state.promptpayType === "id" ? "พร้อมเพย์ (บัตรประชาชน)" : "พร้อมเพย์ (เบอร์โทรศัพท์)"))}</span></div>
+      <div class="summary-row"><span class="k">${state.transferMethod === "bank" ? "เลขที่บัญชี" : "เลขพร้อมเพย์"}</span><span class="v">${escapeHtml(state.transferMethod === "bank" ? state.accountNumber : state.promptpayNumber)}</span></div>
+      <div class="summary-row"><span class="k">ชื่อบัญชี</span><span class="v">${escapeHtml(state.accountName)}</span></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" id="screenshotBtn" style="width:100%;">บันทึกภาพหน้าจอ</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" id="restartBtn">ส่งข้อมูลเพิ่ม</button>
+      <button class="btn-primary" id="finishBtn">เสร็จสิ้น</button>
+    </div>
+  `;
+
+  document.getElementById("screenshotBtn").addEventListener("click", () => {
+    const area = document.getElementById("captureArea");
+    html2canvas(area, { backgroundColor: "#ffffff", scale: 2 }).then(canvas => {
+      const link = document.createElement("a");
+      link.download = "payment-confirmation-" + Date.now() + ".png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }).catch(() => {
+      alert("บันทึกภาพไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+    });
+  });
+
+  document.getElementById("restartBtn").addEventListener("click", () => {
+    state.selectedName = null;
+    state.selectedAmount = null;
+    state.transferMethod = "bank";
+    state.bank = ""; state.bankOther = "";
+    state.accountNumber = ""; state.accountName = "";
+    state.promptpayType = "phone"; state.promptpayNumber = "";
+    state.submitUnverified = false;
+    state.step = 1;
+    render();
+  });
+
+  document.getElementById("finishBtn").addEventListener("click", () => {
+    state.step = "finished";
+    render();
+  });
+}
+
+function renderFinished(){
+  setSteps(3);
+  footnote.textContent = "";
+  card.innerHTML = `
+    <div class="state-box">
+      <div class="icon" style="background:var(--navy-tint);margin-bottom:16px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M5 13l4 4L19 7" stroke="#1c3455" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <p style="font-weight:600;color:var(--ink);margin-bottom:4px;">เสร็จสิ้นรายการ</p>
+      <p>ปิดหน้าต่างนี้ได้เลย</p>
+    </div>
+  `;
+  try{ window.close(); }catch(e){}
+}
+
+/* =========================================================
+   ADMIN PANEL
+   ========================================================= */
+let adminState = { step: "login", error: "", loading: false, data: [], demo: false };
+
+function openAdmin(){
+  adminState = { step: "login", error: "", loading: false, data: [], demo: false };
+  document.getElementById("adminOverlay").style.display = "flex";
+  renderAdmin();
+}
+
+function closeAdmin(){
+  document.getElementById("adminOverlay").style.display = "none";
+}
+
+document.getElementById("gearBtn").addEventListener("click", openAdmin);
+document.getElementById("adminCloseBtn").addEventListener("click", closeAdmin);
+document.getElementById("adminOverlay").addEventListener("click", (e) => {
+  if(e.target.id === "adminOverlay") closeAdmin();
+});
+
+async function adminLogin(){
+  const pw = document.getElementById("adminPwInput").value;
+  adminState.error = "";
+
+  if(!state.backendConfigured){
+    // demo mode — no Apps Script connected yet, check password locally only
+    if(pw === CONFIG.ADMIN_PASSWORD){
+      adminState.data = [];
+      adminState.demo = true;
+      adminState.step = "panel";
+    }else{
+      adminState.error = "รหัสผ่านไม่ถูกต้อง";
+    }
+    renderAdmin();
+    return;
+  }
+
+  adminState.loading = true;
+  renderAdmin();
+  try{
+    const res = await fetch(CONFIG.SCRIPT_URL + "?password=" + encodeURIComponent(pw));
+    const json = await res.json();
+    if(!res.ok || json.error){
+      adminState.error = "รหัสผ่านไม่ถูกต้อง";
+      adminState.step = "login";
+    }else{
+      adminState.data = json;
+      adminState.step = "panel";
+    }
+  }catch(err){
+    adminState.error = "เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
+    adminState.step = "login";
+  }
+  adminState.loading = false;
+  renderAdmin();
+}
+
+function renderAdmin(){
+  const content = document.getElementById("adminContent");
+
+  if(adminState.step === "login"){
+    content.innerHTML = `
+      <div class="step-label">สำหรับผู้ดูแลระบบ</div>
+      <h1>เข้าสู่ระบบผู้ดูแล</h1>
+      <p class="sub">กรอกรหัสผ่านเพื่อดูและดาวน์โหลดข้อมูล</p>
+      <label for="adminPwInput">รหัสผ่าน</label>
+      <input id="adminPwInput" type="password" placeholder="รหัสผ่าน">
+      <div class="field-error ${adminState.error ? "show" : ""}">${escapeHtml(adminState.error || "")}</div>
+      <div class="btn-row">
+        <button class="btn-primary" id="adminLoginBtn" style="width:100%;" ${adminState.loading ? "disabled" : ""}>
+          ${adminState.loading ? "กำลังตรวจสอบ..." : "เข้าสู่ระบบ"}
+        </button>
+      </div>
+    `;
+    const pwInput = document.getElementById("adminPwInput");
+    document.getElementById("adminLoginBtn").addEventListener("click", adminLogin);
+    pwInput.addEventListener("keydown", (e) => { if(e.key === "Enter") adminLogin(); });
+    pwInput.focus();
+    return;
+  }
+
+  if(adminState.step === "panel"){
+    const rows = adminState.data || [];
+    const tableRows = rows.slice(0, 50).map(r => `
+      <tr>
+        <td>${escapeHtml(r.timestamp || "")}</td>
+        <td>${escapeHtml(r.name || "")}</td>
+        <td>${escapeHtml(String(r.amount ?? ""))}</td>
+        <td>${escapeHtml(r.bank || "")}</td>
+        <td>${escapeHtml(r.accountNumber || "")}</td>
+        <td>${escapeHtml(r.accountName || "")}</td>
+      </tr>`).join("");
+
+    content.innerHTML = `
+      <div class="step-label">ผู้ดูแลระบบ</div>
+      <h1>ข้อมูลที่ส่งเข้ามา</h1>
+      <p class="sub">${adminState.demo ? "โหมดทดสอบ — ยังไม่เชื่อมต่อฐานข้อมูลจริง" : `พบทั้งหมด ${rows.length} รายการ`}</p>
+
+      ${rows.length ? `
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>เวลา</th><th>ชื่อ</th><th>จำนวนเงิน</th><th>วิธีรับโอน</th><th>เลขบัญชี</th><th>ชื่อบัญชี</th></tr></thead>
+            <tbody>${tableRows}</tbody>
+          </table>
+        </div>
+        ${rows.length > 50 ? `<div class="hint">แสดง 50 รายการแรก — ดาวน์โหลดไฟล์เพื่อดูข้อมูลทั้งหมด</div>` : ""}
+      ` : `<p class="hint">ยังไม่มีข้อมูลส่งเข้ามา</p>`}
+
+      <div class="btn-row">
+        <button class="btn-secondary" id="dlCsvBtn" ${!rows.length ? "disabled" : ""}>ดาวน์โหลด CSV</button>
+        <button class="btn-primary" id="dlXlsxBtn" ${!rows.length ? "disabled" : ""}>ดาวน์โหลด Excel</button>
+      </div>
+    `;
+    if(rows.length){
+      document.getElementById("dlCsvBtn").addEventListener("click", downloadCSV);
+      document.getElementById("dlXlsxBtn").addEventListener("click", downloadXLSX);
+    }
+  }
+}
+
+const ADMIN_HEADERS = ["เวลาที่ส่ง", "ชื่อ-สกุล", "จำนวนเงิน", "วิธีรับโอน/ธนาคาร", "เลขที่บัญชี/พร้อมเพย์", "ชื่อบัญชี"];
+
+function adminRowsAsArrays(){
+  return adminState.data.map(r => [r.timestamp || "", r.name || "", r.amount ?? "", r.bank || "", r.accountNumber || "", r.accountName || ""]);
+}
+
+function downloadCSV(){
+  const escape = (v) => {
+    const s = String(v ?? "");
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const lines = [ADMIN_HEADERS.map(escape).join(",")];
+  adminRowsAsArrays().forEach(row => lines.push(row.map(escape).join(",")));
+  const csv = "\uFEFF" + lines.join("\r\n"); // BOM so Excel opens Thai text correctly
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "submissions_" + Date.now() + ".csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadXLSX(){
+  const wsData = [ADMIN_HEADERS, ...adminRowsAsArrays()];
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Submissions");
+  XLSX.writeFile(wb, "submissions_" + Date.now() + ".xlsx");
+}
+
+loadRoster();
+</script>
+</body>
+</html>
